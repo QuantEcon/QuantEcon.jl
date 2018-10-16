@@ -36,6 +36,10 @@ LogUtility() = LogUtility(1.0)
     c > 1e-10 ? u.ξ*log(c) : u.ξ*(log(1e-10) + 1e10*(c - 1e-10))
 derivative(u::LogUtility, c::Float64) =
     c > 1e-10 ? u.ξ / c : u.ξ*1e10
+inv(u::LogUtility, x::Float64) =
+    exp.(x / u.ξ)
+derivativeinv(u::LogUtility, x::Float64) = u.ξ / x
+
 
 @doc doc"""
     CRRAUtility
@@ -75,8 +79,10 @@ end
     c > 1e-10 ?
            u.ξ * (c^(1.0 - u.γ) - 1.0) / (1.0 - u.γ) :
            u.ξ * ((1e-10^(1.0 - u.γ) - 1.0) / (1.0 - u.γ) + 1e-10^(-u.γ)*(c - 1e-10))
+inv(u::CRRAUtility, x::Float64) = (((1 - u.γ)*x) / u.ξ + 1)^(1 / (1 - u.γ))
 derivative(u::CRRAUtility, c::Float64) =
     c > 1e-10 ? u.ξ * c^(-u.γ) : u.ξ*1e-10^(-u.γ)
+derivativeinv(u::CRRAUtility, x::Float64) = (u.ξ / x)^(1.0 / u.γ)
 
 
 # Labor Utility
@@ -88,8 +94,10 @@ Type used to evaluate constant Frisch elasticity (CFE) utility. CFE
 utility takes the form
 
 ```math
-v(l) = \xi l^{1 + 1/\phi} / (1 + 1/\phi)
+v(l) = -\xi l^{1 + 1/\phi} / (1 + 1/\phi)
 ```
+
+where l is hours worked
 
 Additionally, this code assumes that if l < 1e-10 then
 
@@ -122,6 +130,10 @@ end
            -u.ξ * (1e-10^(1.0 + 1.0/u.ϕ)/(1.0 + 1.0/u.ϕ) + 1e-10^(1.0/u.ϕ) * (l - 1e-10))
 derivative(u::CFEUtility, l::Float64) =
     l > 1e-10 ? -u.ξ * l^(1.0/u.ϕ) : -u.ξ * 1e-10^(1.0/u.ϕ)
+inv(u::CFEUtility, x::Float64) =
+    ((1 + 1.0/u.ϕ)*x / -u.ξ)^(1.0 / (1.0 + 1.0/u.ϕ))
+derivativeinv(u::CFEUtility, x) =
+    (x / -u.ξ)^u.ϕ
 
 
 @doc doc"""
@@ -132,6 +144,8 @@ Type used to evaluate elliptical utility function. Elliptical utility takes the 
 ```math
 v(l) = b (1 - l^\mu)^{1 / \mu}
 ```
+
+where l is hours worked
 
 # Fields
 
@@ -151,3 +165,4 @@ EllipticalUtility(;b=0.5223, μ=2.2926) = EllipticalUtility(b, μ)
     u.b * (1.0 - l^u.μ)^(1.0 / u.μ)
 derivative(u::EllipticalUtility, l::Float64) =
     -u.b * (1.0 - l^u.μ)^(1.0/u.μ - 1.0) * l^(u.μ - 1.0)
+
