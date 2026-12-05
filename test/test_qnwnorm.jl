@@ -49,6 +49,35 @@
         @test S ≈ fill(sig2, 1, 1)
     end
 
+    @testset "default covariance matrix" begin
+        # (n, mu, number of dimensions)
+        cases = [
+            ([3, 4], [0.5, -1.0], 2),
+            ([3, 4], 0.5, 2),
+            (3, [0.5, -1.0], 2),
+        ]
+        for (n, mu, d) in cases
+            nodes, weights = qnwnorm(n, mu)
+            nodes_ref, weights_ref = qnwnorm(n, mu, Matrix{Float64}(I, d, d))
+
+            @test nodes ≈ nodes_ref
+            @test weights ≈ weights_ref
+
+            m, S = mean_and_cov(nodes, weights)
+            @test m ≈ (mu isa Real ? fill(mu, d) : mu)
+            @test S ≈ I(d)
+        end
+
+        # With scalar `n` and `mu`, 1d nodes are returned as a vector, as
+        # with a scalar `sig2`
+        nodes, weights = @inferred qnwnorm(3, 0.5)
+        nodes_ref, weights_ref = qnwnorm(3, 0.5, 1.0)
+
+        @test nodes isa Vector{Float64}
+        @test nodes == nodes_ref
+        @test weights == weights_ref
+    end
+
     @testset "qnwlogn" begin
         n = [3, 4]
         mu = [0.5, -1.0]
