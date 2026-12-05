@@ -568,7 +568,7 @@ function qnwnorm(n::Vector{Int}, mu::Vector, sig2::Matrix = Matrix(I, length(n),
 
     new_sig2 = cholesky(sig2).U
 
-    mul!(nodes, nodes, new_sig2)
+    rmul!(nodes, new_sig2)
     broadcast!(+, nodes, nodes, mu')
 
     return nodes, weights
