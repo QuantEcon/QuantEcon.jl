@@ -137,8 +137,8 @@ Computes nodes and weights for multivariate normal distribution.
 
 - `n::Union{Int, Vector{Int}}`: Number of desired nodes along each dimension.
 - `mu::Union{Real, Vector{Real}}`: Mean along each dimension.
-- `sig2::Union{Real, Vector{Real}, Matrix{Real}}(eye(length(n)))`: Covariance
-  structure.
+- `sig2::Union{Real, Vector{Real}, Matrix{Real}}`: Covariance structure.
+  The default is the identity matrix.
 
 $(qnw_returns)
 
@@ -156,8 +156,9 @@ diagonal covariance matrix. If it is a scalar it is repeated along the diagonal
 as many times as necessary, where the number of repeats is determined by the
 length of either `n` and/or `mu` (which ever is a vector).
 
-If all 3 are scalars, then 1d nodes are computed. `mu` and `sig2` are treated as
-the mean and variance of a 1d normal distribution.
+If all 3 are scalars, or if `n` and `mu` are scalars and `sig2` is omitted, then
+1d nodes are computed. `mu` and `sig2` are treated as the mean and variance of a
+1d normal distribution.
 
 $(qnw_refs)
 """
@@ -568,7 +569,7 @@ function qnwnorm(n::Vector{Int}, mu::Vector, sig2::Matrix = Matrix(I, length(n),
 
     new_sig2 = cholesky(sig2).U
 
-    mul!(nodes, nodes, new_sig2)
+    rmul!(nodes, new_sig2)
     broadcast!(+, nodes, nodes, mu')
 
     return nodes, weights
@@ -584,14 +585,16 @@ qnwnorm(n::Vector{Int}, mu::Real, sig2::Matrix = Matrix{eltype(n)}(I, length(n),
 qnwnorm(n::Vector{Int}, mu::Real, sig2::Real) =
     qnwnorm(n, fill(mu, length(n)), Matrix(Diagonal(fill(convert(Float64, sig2), length(n)))))
 
-qnwnorm(n::Int, mu::Vector, sig2::Matrix = eye(length(mu))) =
+qnwnorm(n::Int, mu::Vector, sig2::Matrix = Matrix{Float64}(I, length(mu), length(mu))) =
     qnwnorm(fill(n, length(mu)), mu, sig2)
 
 qnwnorm(n::Int, mu::Vector, sig2::Real) =
     qnwnorm(fill(n, length(mu)), mu, Matrix(Diagonal(fill(convert(Float64, sig2), length(mu)))))
 
-qnwnorm(n::Int, mu::Real, sig2::Matrix = eye(length(mu))) =
+qnwnorm(n::Int, mu::Real, sig2::Matrix) =
     qnwnorm(fill(n, size(sig2, 1)), fill(mu, size(sig2, 1)), sig2)
+
+qnwnorm(n::Int, mu::Real) = qnwnorm(n, mu, 1)
 
 function qnwnorm(n::Int, mu::Real, sig2::Real)
     n, w = qnwnorm([n], [mu], fill(convert(Float64, sig2), 1, 1))
@@ -644,8 +647,7 @@ Computes quadrature nodes and weights for multivariate lognormal distribution.
 
 - `n::Union{Int, Vector{Int}}`: Number of desired nodes along each dimension.
 - `mu::Union{Real, Vector{Real}}`: Mean along each dimension.
-- `sig2::Union{Real, Vector{Real}, Matrix{Real}}(eye(length(n)))`: Covariance
-  structure.
+- `sig2::Union{Real, Vector{Real}, Matrix{Real}}`: Covariance structure.
 
 $(qnw_returns)
 

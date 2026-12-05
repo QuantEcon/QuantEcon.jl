@@ -29,6 +29,7 @@ tests = [
         "arnoldi_solve",
         "modeltool", # Check the submodule issue
         # "quad",
+        "qnwnorm",
         "quadsum",
         "random_mc",
         "robustlq",

@@ -178,7 +178,7 @@ After making code changes, run the test files relevant to the change (`Pkg.test(
   - `interp.jl`, `quad.jl` - Interpolation and quadrature methods
   - `util.jl` - Grid generation and utility functions
 - `ext/` - Package extensions. `QuantEconPOMDPsExt.jl` is the POMDPs.jl integration, loaded when both `POMDPs` and `POMDPTools` are loaded (weak dependencies in `Project.toml`). `ext/examples/` holds example scripts that need those packages; they are kept there on purpose, do not move them to `examples/`
-- `test/` - Test files `test_<name>.jl`; `test/runtests.jl` runs only those whose `<name>` is in its `tests` list (`quad` is commented out there, because `test_quad.jl` needs MAT.jl, so changes to `src/quad.jl` are not covered by the test suite)
+- `test/` - Test files `test_<name>.jl`; `test/runtests.jl` runs only those whose `<name>` is in its `tests` list (`quad` is commented out there, because `test_quad.jl` needs MAT.jl, so of `src/quad.jl` only `qnwnorm` and `qnwlogn` are covered by the test suite, in `test_qnwnorm.jl`)
 - `benchmark/` - Benchmark suite in BenchmarkTools.jl/PkgBenchmark.jl format (see `benchmark/README.md`)
 - `docs/` - Documentation source and build system using Documenter.jl; `docs/make.jl` loads `POMDPs` and `POMDPTools` so that the extension's docstrings are built into `docs/src/api/QuantEconPOMDPsExt.md`
 - `examples/` - Example usage scripts; run them from the repository root, e.g. `julia --project=. examples/finite_dp_og_example.jl`
