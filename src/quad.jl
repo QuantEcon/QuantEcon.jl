@@ -137,7 +137,7 @@ Computes nodes and weights for multivariate normal distribution.
 
 - `n::Union{Int, Vector{Int}}`: Number of desired nodes along each dimension.
 - `mu::Union{Real, Vector{Real}}`: Mean along each dimension.
-- `sig2::Union{Real, Vector{Real}, Matrix{Real}}(I)`: Covariance structure.
+- `sig2::Union{Real, Vector{Real}, Matrix{Real}}`: Covariance structure.
   The default is the identity matrix.
 
 $(qnw_returns)
