@@ -104,6 +104,30 @@
         @test isapprox(EllipticalUtility().μ, 2.2926)
     end
 
+    @testset "Real arguments" begin
+        us = (LogUtility(2.0), CRRAUtility(2.0, 3.0), CRRAUtility(0.5, 3.0),
+              CFEUtility(2.0, 3.0), EllipticalUtility(1.0, 2.0))
+
+        for u in us, T in (Int, Float32, BigFloat)
+            TR = T == BigFloat ? BigFloat : Float64
+
+            # Both sides of the threshold 1e-10
+            for c in (zero(T), one(T))
+                @test isapprox(@inferred(u(c)), u(Float64(c)))
+                @test isapprox(@inferred(derivative(u, c)),
+                               derivative(u, Float64(c)))
+                @test u(c) isa TR
+                @test derivative(u, c) isa TR
+            end
+
+            u isa EllipticalUtility && continue
+            x = u isa CFEUtility ? -one(T) : one(T)
+            @test isapprox(@inferred(inv(u, x)), inv(u, Float64(x)))
+            @test isapprox(@inferred(derivativeinv(u, x)),
+                           derivativeinv(u, Float64(x)))
+        end
+    end
+
 end
 
 module Test_at_def_sim

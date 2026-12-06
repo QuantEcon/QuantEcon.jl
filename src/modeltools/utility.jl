@@ -32,13 +32,13 @@ end
 
 LogUtility() = LogUtility(1.0)
 
-(u::LogUtility)(c::Float64) =
+(u::LogUtility)(c::Real) =
     c > 1e-10 ? u.ξ*log(c) : u.ξ*(log(1e-10) + 1e10*(c - 1e-10))
-derivative(u::LogUtility, c::Float64) =
-    c > 1e-10 ? u.ξ / c : u.ξ*1e10
-inv(u::LogUtility, x::Float64) =
+derivative(u::LogUtility, c::Real) =
+    c > 1e-10 ? u.ξ / c : u.ξ*1e10*one(c)
+inv(u::LogUtility, x::Real) =
     exp.(x / u.ξ)
-derivativeinv(u::LogUtility, x::Float64) = u.ξ / x
+derivativeinv(u::LogUtility, x::Real) = u.ξ / x
 
 
 @doc doc"""
@@ -75,14 +75,14 @@ struct CRRAUtility <: AbstractUtility
     end
 end
 
-(u::CRRAUtility)(c::Float64) =
+(u::CRRAUtility)(c::Real) =
     c > 1e-10 ?
            u.ξ * (c^(1.0 - u.γ) - 1.0) / (1.0 - u.γ) :
            u.ξ * ((1e-10^(1.0 - u.γ) - 1.0) / (1.0 - u.γ) + 1e-10^(-u.γ)*(c - 1e-10))
-inv(u::CRRAUtility, x::Float64) = (((1 - u.γ)*x) / u.ξ + 1)^(1 / (1 - u.γ))
-derivative(u::CRRAUtility, c::Float64) =
-    c > 1e-10 ? u.ξ * c^(-u.γ) : u.ξ*1e-10^(-u.γ)
-derivativeinv(u::CRRAUtility, x::Float64) = (u.ξ / x)^(1.0 / u.γ)
+inv(u::CRRAUtility, x::Real) = (((1 - u.γ)*x) / u.ξ + 1)^(1 / (1 - u.γ))
+derivative(u::CRRAUtility, c::Real) =
+    c > 1e-10 ? u.ξ * c^(-u.γ) : u.ξ*1e-10^(-u.γ)*one(c)
+derivativeinv(u::CRRAUtility, x::Real) = (u.ξ / x)^(1.0 / u.γ)
 
 
 # Labor Utility
@@ -124,15 +124,15 @@ struct CFEUtility <: AbstractUtility
     end
 end
 
-(u::CFEUtility)(l::Float64) =
+(u::CFEUtility)(l::Real) =
     l > 1e-10 ?
            -u.ξ * l^(1.0 + 1.0/u.ϕ)/(1.0 + 1.0/u.ϕ) :
            -u.ξ * (1e-10^(1.0 + 1.0/u.ϕ)/(1.0 + 1.0/u.ϕ) + 1e-10^(1.0/u.ϕ) * (l - 1e-10))
-derivative(u::CFEUtility, l::Float64) =
-    l > 1e-10 ? -u.ξ * l^(1.0/u.ϕ) : -u.ξ * 1e-10^(1.0/u.ϕ)
-inv(u::CFEUtility, x::Float64) =
+derivative(u::CFEUtility, l::Real) =
+    l > 1e-10 ? -u.ξ * l^(1.0/u.ϕ) : -u.ξ * 1e-10^(1.0/u.ϕ) * one(l)
+inv(u::CFEUtility, x::Real) =
     ((1 + 1.0/u.ϕ)*x / -u.ξ)^(1.0 / (1.0 + 1.0/u.ϕ))
-derivativeinv(u::CFEUtility, x) =
+derivativeinv(u::CFEUtility, x::Real) =
     (x / -u.ξ)^u.ϕ
 
 
@@ -161,8 +161,8 @@ end
 # These defaults are pulled straight from Evans Phillips 2017
 EllipticalUtility(;b=0.5223, μ=2.2926) = EllipticalUtility(b, μ)
 
-(u::EllipticalUtility)(l::Float64) =
+(u::EllipticalUtility)(l::Real) =
     u.b * (1.0 - l^u.μ)^(1.0 / u.μ)
-derivative(u::EllipticalUtility, l::Float64) =
+derivative(u::EllipticalUtility, l::Real) =
     -u.b * (1.0 - l^u.μ)^(1.0/u.μ - 1.0) * l^(u.μ - 1.0)
 
