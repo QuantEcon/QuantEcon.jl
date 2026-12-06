@@ -23,12 +23,22 @@
         @test isapprox(derivative(u, 0.0), u.ξ*1e10)
 
         # Test inverse of level
+        @test isapprox(inv(u, 2.0), exp(1.0))
         @test isapprox(u(inv(u, 1.0)), 1.0)
         @test isapprox(u(inv(u, 2.0)), 2.0)
+        @test isapprox(inv(u, u(1.7)), 1.7)
 
         # Test inverse of derivative
+        @test isapprox(derivativeinv(u, 4.0), 0.5)
         @test isapprox(derivative(u, derivativeinv(u, 1.0)), 1.0)
         @test isapprox(derivative(u, derivativeinv(u, 2.0)), 2.0)
+        @test isapprox(derivativeinv(u, derivative(u, 1.7)), 1.7)
+        @test derivativeinv(u, 0.0) == Inf
+
+        # The inverses are those of the functions without extrapolation
+        @test isapprox(inv(u, 2.0*log(1e-12)), 1e-12)
+        @test isapprox(derivativeinv(u, 2.0/1e-12), 1e-12)
+        @test isapprox(derivativeinv(u, derivative(u, 1e-12)), 1e-10)
 
         @test isapprox(LogUtility().ξ, 1.0)  # Test default constructor
     end
@@ -59,6 +69,27 @@
         @test isapprox(derivative(u, derivativeinv(u, 1.0)), 1.0)
         @test isapprox(derivative(u, derivativeinv(u, 2.0)), 2.0)
 
+        # Test inverses with scaling parameter different from 1
+        u = CRRAUtility(2.0, 3.0)
+        @test isapprox(inv(u, 1.5), 2.0)
+        @test isapprox(derivativeinv(u, 12.0), 0.5)
+
+        u = CRRAUtility(0.5, 3.0)
+        @test isapprox(inv(u, 6.0), 4.0)
+        @test isapprox(derivativeinv(u, 6.0), 0.25)
+
+        for u in (CRRAUtility(2.0, 3.0), CRRAUtility(0.5, 3.0))
+            @test isapprox(u(inv(u, 0.5)), 0.5)
+            @test isapprox(u(inv(u, -0.5)), -0.5)
+            @test isapprox(inv(u, u(1.7)), 1.7)
+            @test isapprox(derivative(u, derivativeinv(u, 2.0)), 2.0)
+            @test isapprox(derivativeinv(u, derivative(u, 1.7)), 1.7)
+            @test derivativeinv(u, 0.0) == Inf
+
+            # The inverses are those of the functions without extrapolation
+            @test isapprox(derivativeinv(u, derivative(u, 1e-12)), 1e-10)
+        end
+
         @test_throws ErrorException CRRAUtility(1.0)  # Test error throwing at γ=1.0
     end
 
@@ -87,7 +118,21 @@
         @test isapprox(derivative(v, derivativeinv(v, -0.5)), -0.5)
         @test isapprox(derivative(v, derivativeinv(v, -0.25)), -0.25)
 
-        @test_throws ErrorException CRRAUtility(1.0)  # Test error throwing at ϕ=1.0
+        # Test inverses with scaling parameter different from 1
+        v = CFEUtility(2.0, 3.0)
+        @test isapprox(inv(v, -16.0), 4.0)
+        @test isapprox(derivativeinv(v, -6.0), 4.0)
+        @test isapprox(v(inv(v, -0.25)), -0.25)
+        @test isapprox(inv(v, v(0.7)), 0.7)
+        @test isapprox(derivative(v, derivativeinv(v, -0.5)), -0.5)
+        @test isapprox(derivativeinv(v, derivative(v, 0.7)), 0.7)
+        @test inv(v, 0.0) == 0.0
+        @test derivativeinv(v, 0.0) == 0.0
+
+        # The inverses are those of the functions without extrapolation
+        @test isapprox(derivativeinv(v, derivative(v, 1e-12)), 1e-10)
+
+        @test_throws ErrorException CFEUtility(1.0)  # Test error throwing at ϕ=1.0
     end
 
     @testset "Elliptical Utility" begin
