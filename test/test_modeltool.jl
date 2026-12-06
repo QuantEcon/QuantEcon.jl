@@ -132,6 +132,20 @@
         # The inverses are those of the functions without extrapolation
         @test isapprox(derivativeinv(v, derivative(v, 1e-12)), 1e-10)
 
+        # Test inverses with an elasticity for which the sign of the
+        # argument matters
+        v = CFEUtility(0.5, 3.0)
+        @test isapprox(inv(v, -8.0), 2.0)
+        @test isapprox(derivativeinv(v, -12.0), 2.0)
+        @test isapprox(v(inv(v, -0.25)), -0.25)
+        @test isapprox(inv(v, v(0.7)), 0.7)
+        @test isapprox(derivative(v, derivativeinv(v, -0.5)), -0.5)
+        @test isapprox(derivativeinv(v, derivative(v, 0.7)), 0.7)
+
+        # Negating the smallest value of a signed integer type overflows
+        @test derivativeinv(v, Int8(-128)) == derivativeinv(v, -128.0)
+        @test inv(v, Int8(-128)) == inv(v, -128.0)
+
         @test_throws ErrorException CFEUtility(1.0)  # Test error throwing at ϕ=1.0
     end
 
@@ -151,7 +165,8 @@
 
     @testset "Real arguments" begin
         us = (LogUtility(2.0), CRRAUtility(2.0, 3.0), CRRAUtility(0.5, 3.0),
-              CFEUtility(2.0, 3.0), EllipticalUtility(1.0, 2.0))
+              CFEUtility(2.0, 3.0), CFEUtility(0.5, 3.0),
+              EllipticalUtility(1.0, 2.0))
 
         for u in us, T in (Int, Float32, BigFloat)
             TR = T == BigFloat ? BigFloat : Float64
