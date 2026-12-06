@@ -25,7 +25,7 @@ To install the package, open the Julia package manager (Pkg) and type
 
 ## Related Links
 
-The [QuantEcon lecture site](https://lectures.quantecon.org/) contains
+The [QuantEcon lecture site](https://quantecon.org/lectures/) contains
 many examples of this library in action.
 
 ### License
