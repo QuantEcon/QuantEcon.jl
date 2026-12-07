@@ -11,7 +11,8 @@ References
 https://lectures.quantecon.org/jl/estspec.html
 
 =#
-using DSP
+import DSP
+using DSP: conv
 
 """
     smooth(x, window_len, window="hanning")

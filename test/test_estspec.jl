@@ -7,7 +7,7 @@
     @testset "testing output sizes of periodogram and ar_periodogram" begin
     # test shapes of periodogram and ar_periodogram functions
         for x in Any[x_20, x_21]
-            w, I_w = periodogram(x)
+            w, I_w = QuantEcon.periodogram(x)
             n_w, n_Iw, n_x = length(w), length(I_w), length(x)
 
             @test n_w == floor(Int, n_x / 2 + 1)
@@ -21,6 +21,13 @@
             @test n_Iw == (iseven(n_x) ? floor(Int, n_x / 2) : floor(Int, n_x / 2 + 1))
         end
     end  # teset set
+
+    @testset "periodogram does not extend DSP.periodogram" begin
+        x = collect(1.0:8.0)
+
+        @test QuantEcon.periodogram(x) isa Tuple
+        @test DSP.periodogram(x) isa DSP.Periodograms.Periodogram
+    end
 
     @testset "testing `smooth` function options" begin
         # window length must be between 3 and length(x)
