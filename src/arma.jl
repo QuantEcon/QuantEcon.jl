@@ -192,30 +192,32 @@ function impulse_response(arma::ARMA; impulse_length=30)
 end
 
 """
-    simulation(arma; ts_length=90, impulse_length=30)
+    simulation([rng], arma; ts_length=90, impulse_length=30)
 
 Compute a simulated sample path assuming Gaussian shocks.
 
 # Arguments
 
+- `rng::AbstractRNG`: Random number generator for the Gaussian shocks. Defaults to `Random.default_rng()`.
 - `arma::ARMA`: Instance of `ARMA` type.
 - `;ts_length::Integer(90)`: Length of simulation.
 - `;impulse_length::Integer(30)`: Horizon for calculating impulse response
-  (see also docstring for `impulse_response`)
+  (see also docstring for `impulse_response`).
 
 # Returns
 
 - `X::Vector{Float64}`: Simulation of the ARMA model `arma`.
 """
-function simulation(arma::ARMA; ts_length=90, impulse_length=30)
-    # Simulate the ARMA process arma assuming Gaussian shocks
+function simulation(rng::AbstractRNG, arma::ARMA; ts_length=90, impulse_length=30)
     J = impulse_length
     T = ts_length
     psi = impulse_response(arma, impulse_length=impulse_length)
-    epsilon = arma.sigma * randn(T + J)
+    epsilon = arma.sigma * randn(rng, T + J)
     X = Vector{Float64}(undef, T)
     for t=1:T
         X[t] = dot(epsilon[t:J+t-1], psi)
     end
     return X
 end
+
+simulation(arma::ARMA; kwargs...) = simulation(Random.default_rng(), arma; kwargs...)
