@@ -10,6 +10,21 @@
     sim = simulation(lp, ts_length=250)
     @test length(sim) == 250
 
+    @testset "simulation RNG" begin
+        @test simulation(Xoshiro(123), lp) == simulation(Xoshiro(123), lp)
+
+        Random.seed!(123)
+        path = simulation(lp; ts_length=50, impulse_length=10)
+        Random.seed!(123)
+        @test path == simulation(Random.default_rng(), lp; ts_length=50, impulse_length=10)
+
+        Random.seed!(123)
+        simulation(Xoshiro(456), lp)
+        next_draw = rand()
+        Random.seed!(123)
+        @test next_draw == rand()
+    end
+
     # test impulse response
     imp_resp = impulse_response(lp, impulse_length=75)
     @test length(imp_resp) == 75
