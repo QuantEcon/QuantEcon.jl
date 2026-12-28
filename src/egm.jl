@@ -110,7 +110,7 @@ exponential utility, give `reward_m` and `foc_inv` instead.
 - `;transition`: Next period state, called as `transition(a, z', e')`. Required.
 - `;transition_a`: Partial derivative of the transition with respect to `a`, called as `transition_a(a, z', e')`. Required.
 - `;beta::Real`: Discount factor. Required.
-- `;a_grid::AbstractVector`: Increasing grid for the action. `a_grid[1]` is its lower bound, for example `-b` for a borrowing limit `b`. Required.
+- `;a_grid::AbstractVector`: Increasing grid for the action. `a_grid[1]` is its lower bound, for example `-b` for a borrowing limit `b`. The last point only limits the range of the grid: above it the policy is extrapolated linearly. `QuantEcon.power_grid` gives a grid with more points near the lower bound. Required.
 - `;u::AbstractUtility`: Utility function. The methods `derivative(u, c)` and `derivativeinv(u, x)` must be defined for it.
 - `;u_prime`: Marginal utility, called as `u_prime(c)`.
 - `;u_prime_inv`: Inverse of `u_prime`, called as `u_prime_inv(x)`.
@@ -270,14 +270,16 @@ end
     power_grid(n, lb, ub; k=3.0)
 
 Grid of `n` points on `[lb, ub]` with points concentrated near `lb`, given by
-`lb + (ub - lb) * ((i - 1) / (n - 1))^k` for `i = 1, ..., n`.
+`lb + (ub - lb) * ((i - 1) / (n - 1))^k` for `i = 1, ..., n`. As a grid for
+the action of an `EGMProblem`, it has more points near the lower bound of the
+action, where the policy function is typically most curved.
 
 # Arguments
 
 - `n::Integer`: Number of grid points.
 - `lb::Real`: Smallest grid point.
 - `ub::Real`: Largest grid point.
-- `;k::Real(3.0)`: Curvature. `k = 1` gives an evenly spaced grid.
+- `;k::Real(3.0)`: Curvature. `k = 1` gives an evenly spaced grid, and a larger `k` puts more points near `lb`.
 
 # Returns
 
