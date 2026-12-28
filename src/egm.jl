@@ -364,16 +364,24 @@ end
     solve(p; tol=1e-5, max_iter=1000)
 
 Solve an `EGMProblem` by iterating `egm_step`, starting from the policy that
-chooses the action `p.a_grid[1]` in every state, until the largest change in
-the endogenous grid at the same point of `p.a_grid` is below `tol`. The first
-iteration is not checked for convergence, since the initial policy has no
-endogenous grid. Before iterating, check that the action `p.a_grid[1]` is
-feasible in every next period state reached from it (see `EGMProblem`).
+chooses the action `p.a_grid[1]` in every state, until the largest absolute
+change in the endogenous grid at the same point of `p.a_grid` is at most
+`tol`. The first iteration is not checked for convergence, since the initial
+policy has no endogenous grid. If `max_iter` is reached before convergence, a
+warning is issued and the last iterate is returned with `converged = false`.
+Before iterating, check that the action `p.a_grid[1]` is feasible in every
+next period state reached from it (see `EGMProblem`).
+
+`tol` is in the unit of the state `m`, so it should be changed together with
+that unit. It bounds the change in the last iteration, not the distance to the
+fixed point: when the change shrinks by a factor `rho` in each iteration, that
+distance is about `rho / (1 - rho)` times the last change. The error from
+interpolating on `p.a_grid` comes on top of this and does not depend on `tol`.
 
 # Arguments
 
 - `p::EGMProblem`: The problem.
-- `;tol::Real(1e-5)`: Convergence tolerance.
+- `;tol::Real(1e-5)`: Convergence tolerance, in the unit of the state `m`.
 - `;max_iter::Integer(1000)`: Maximum number of iterations, at least 1.
 
 # Returns
@@ -418,8 +426,9 @@ function solve(p::EGMProblem; tol::Real=1e-5, max_iter::Integer=1000)
         _egm_check_monotone(m_new)
         err = maximum(abs.(m_new .- m))
         m = m_new
-        err < tol && return EGMResult(m, copy(p.a_grid), it, true)
+        err <= tol && return EGMResult(m, copy(p.a_grid), it, true)
     end
+    @warn("max_iter attained in solve for EGMProblem")
     return EGMResult(m, copy(p.a_grid), max_iter, false)
 end
 

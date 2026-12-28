@@ -216,17 +216,23 @@
         @test_throws DimensionMismatch QuantEcon.egm_step(
             p_egm, res_egm.m[:, 1:1])
         # the iteration limit
-        res_egm = solve(p_egm; max_iter=3)
+        res_egm = @test_logs (:warn, r"max_iter attained") solve(p_egm; max_iter=3)
         @test !res_egm.converged
         @test res_egm.num_iter == 3
         @test_throws ArgumentError solve(p_egm; max_iter=0)
+        # no warning when the iteration converges, also at max_iter
+        res_egm = @test_logs solve(p_egm)
+        @test res_egm.converged
+        res2_egm = @test_logs solve(p_egm; max_iter=res_egm.num_iter)
+        @test res2_egm.converged
+        @test res2_egm.m == res_egm.m
     end
 
     @testset "first iteration" begin
         # the action tomorrow is a_grid[1] in every state
         mc_i_egm = MarkovChain([0.6 0.4; 0.05 0.95], log.([0.5, 1.0]))
         p_egm = ifp_egm(; gamma=1.0, b=1.0, mc=mc_i_egm)
-        res_egm = solve(p_egm; max_iter=1)
+        res_egm = @test_logs (:warn, r"max_iter attained") solve(p_egm; max_iter=1)
         @test !res_egm.converged
         @test res_egm.num_iter == 1
         m_egm = [a + 1 / (0.96 * 1.01 * sum(mc_i_egm.p[j, k] /
