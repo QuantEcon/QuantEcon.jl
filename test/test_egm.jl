@@ -450,8 +450,9 @@
         @test n_bind_egm > 0       # the constraint binds at some points
     end
 
-    # The four lecture models, with the default parameters of the lectures,
-    # built from the utility types
+    # Models from the QuantEcon lectures, built from the utility types. The
+    # lectures use evenly spaced grids; except for the first model, the grids
+    # here are `power_grid`
     @testset "lecture models" begin
         # Optimal Growth II (Julia lecture): log utility, f(k) = k^alpha
         alpha_lec, beta_lec = 0.65, 0.95
@@ -467,8 +468,8 @@
                     for y in range(0.05, 4.0, length=100)]
         @test maximum(errs_lec) < 1e-4
 
-        # IFP III (Python lecture): values from the NumPy reference
-        # implementation of the same algorithm
+        # IFP III (Python lecture): values from a NumPy implementation of the
+        # same algorithm, on the same grid
         res_lec = solve(ifp_egm(; a_grid=QuantEcon.power_grid(200, 0.0, 16.0),
                                 utype=true))
         @test res_lec.num_iter == 79
@@ -480,8 +481,9 @@
             @test cons_egm(res_lec, m, j) ≈ ref_lec[i, j] atol=1e-6
         end
 
-        # Optimal Savings III (Julia lecture): log utility, income 0.5 and
-        # 1.0, with borrowing limits b = 0 and b = 1
+        # Optimal savings with log utility, income 0.5 and 1.0, and borrowing
+        # limits b = 0 and b = 1 (the model of the Julia lecture "Optimal
+        # Savings III" before its revision in December 2026)
         mc_lec = MarkovChain([0.6 0.4; 0.05 0.95], log.([0.5, 1.0]))
         ref0_lec = [0.0 0.0;
                     0.8013443751427481 0.9676182760316792;

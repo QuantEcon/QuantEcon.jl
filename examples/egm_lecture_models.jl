@@ -1,10 +1,15 @@
-# Solve the models of four QuantEcon lectures with the endogenous grid method,
-# using the default parameters of each lecture.
+# Solve four models from the QuantEcon lectures with the endogenous grid method.
 #
 #   1. Optimal Growth II: Time Iteration (Julia lecture)
 #   2. The Income Fluctuation Problem III (Python lecture)
 #   3. The Income Fluctuation Problem V (Python lecture)
-#   4. Optimal Savings III: Occasionally Binding Constraints (Julia lecture)
+#   4. Optimal savings with log utility and a borrowing limit (the model of the
+#      Julia lecture "Optimal Savings III" before its revision in December 2026)
+#
+# The preference, technology and income parameters are those of the lectures.
+# The shock draws differ. The lectures use evenly spaced grids; models 2 to 4
+# are solved here on `QuantEcon.power_grid`, which has more points near the
+# lower bound of the action, where the consumption function is most curved.
 #
 # Run from the repository root:
 #     julia --project=. examples/egm_lecture_models.jl
@@ -102,9 +107,9 @@ let alpha = 0.65, beta = 0.95
 end
 
 # == 2. Income Fluctuation Problem III ====================================
-# a' = R (a - c) + y(z'), CRRA utility, two-state Markov income
+# m' = R (m - c) + y(z'), CRRA utility, two-state Markov income
 let
-    p = ifp(; a_grid=QuantEcon.power_grid(200, 0.0, 16.0))   # lecture defaults
+    p = ifp(; a_grid=QuantEcon.power_grid(200, 0.0, 16.0))
     res = solve(p)
     report("2. Income Fluctuation Problem III", res)
     worst, ineq_ok = euler_check(p, res, range(0.01, 15.0, length=300))
@@ -113,7 +118,7 @@ let
 end
 
 # == 3. Income Fluctuation Problem V ======================================
-# a' = R(zeta') (a - c) + Y(z', eta'), 100 x 100 shock draws as in the lecture
+# m' = R(zeta') (m - c) + Y(z', eta'), 100 x 100 shock draws as in the lecture
 let gamma = 1.5, beta = 0.96, a_r = 0.16, b_r = 0.0, a_y = 0.2, b_y = 0.5
     rng = MersenneTwister(1234)
     eta_draws, zeta_draws = randn(rng, 100), randn(rng, 100)
@@ -134,9 +139,9 @@ let gamma = 1.5, beta = 0.96, a_r = 0.16, b_r = 0.0, a_y = 0.2, b_y = 0.5
     print_policy(res, (1.0, 5.0, 20.0, 50.0), ("z = 0", "z = 1"))
 end
 
-# == 4. Optimal Savings III: Occasionally Binding Constraints =============
-# c + a' <= R a + z and a' >= -b. With cash on hand m = R a + z this is
-# a' = m - c >= -b and m' = R a' + z'.
+# == 4. Optimal savings with a borrowing limit ============================
+# In the timing of the lecture, c + a' <= R a + z and a' >= -b. With cash on
+# hand m = R a + z this is a' = m - c >= -b and m' = R a' + z'.
 let
     mc = MarkovChain([0.6 0.4; 0.05 0.95], log.([0.5, 1.0]))
     for (r, b) in ((0.01, 0.0), (0.03, 0.0), (0.01, 1.0), (0.01, 3.0))
@@ -144,7 +149,7 @@ let
         p = ifp(; R=R, gamma=1.0, mc=mc, b=b,
                 a_grid=QuantEcon.power_grid(200, -b, 16.0))
         res = solve(p)
-        report(@sprintf("4. Optimal Savings III (r = %.2f, b = %.1f)", r, b), res)
+        report(@sprintf("4. Optimal savings (r = %.2f, b = %.1f)", r, b), res)
         worst, ineq_ok = euler_check(p, res, range(-b + 0.05, 15.0, length=300))
         @printf("  max Euler residual = %.2e, inequality holds: %s\n", worst, ineq_ok)
         # consumption as a function of assets a in the timing of the lecture
