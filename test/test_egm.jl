@@ -242,6 +242,37 @@
         @test res_egm.m ≈ m_egm
     end
 
+    @testset "zero probabilities" begin
+        # With zero income, consumption next period is zero at a = 0 and the
+        # marginal utility is infinite. Where this has zero probability, it
+        # must not enter the expectation, as 0 * Inf is NaN.
+        tol_egm = 1e-10
+        # zero transition probabilities: with an identity transition matrix,
+        # each state is a separate problem with constant income
+        res_egm = solve(ifp_egm(; y=identity,
+                                mc=MarkovChain([1.0 0.0; 0.0 1.0], [0.0, 1.0]));
+                        tol=tol_egm)
+        @test res_egm.converged
+        for (j, y_egm) in enumerate((0.0, 1.0))
+            res1_egm = solve(ifp_egm(; y=identity,
+                                     mc=MarkovChain(ones(1, 1), [y_egm]));
+                             tol=tol_egm)
+            @test res1_egm.converged
+            @test res_egm.m[:, j] ≈ res1_egm.m[:, 1] atol=1e-8
+        end
+        # zero weights: the result does not depend on such a node
+        up_egm, upi_egm = u_pair_egm(1.5)
+        solve_shocks_egm(shocks, weights) = solve(EGMProblem(;
+            u_prime=up_egm, u_prime_inv=upi_egm,
+            transition=(a, z, e) -> 1.01 * a + e,
+            transition_a=(a, z, e) -> 1.01,
+            beta=0.96, a_grid=range(0.0, 16.0, length=200), shocks, weights))
+        res_w_egm = solve_shocks_egm([0.0, 1.0], [0.0, 1.0])
+        res_e_egm = solve_shocks_egm([1.0], [1.0])
+        @test res_w_egm.converged
+        @test res_w_egm.m == res_e_egm.m
+    end
+
     @testset "general reward: optimal growth with log utility" begin
         # reward log(m - a) given through reward_m and foc_inv directly
         alpha_egm, beta_egm = 0.4, 0.96

@@ -333,7 +333,9 @@ function _egm_step(p::EGMProblem, policy)
     n_a, n_z, n_e = length(p.a_grid), length(z_vals), length(p.shocks)
 
     # q[i, k] = E_e[transition_a(a_i, z_k, e) reward_m(m', z_k, sigma(m', z_k))]
-    # with m' = transition(a_i, z_k, e)
+    # with m' = transition(a_i, z_k, e). Terms with zero probability are
+    # skipped here and below: the marginal reward can be infinite, and 0 * Inf
+    # is NaN.
     q = zeros(n_a, n_z)
     for k in 1:n_z
         z_next = z_vals[k]
@@ -341,6 +343,7 @@ function _egm_step(p::EGMProblem, policy)
             a = p.a_grid[i]
             acc = 0.0
             for l in 1:n_e
+                iszero(p.weights[l]) && continue
                 e_next = p.shocks[l]
                 m_next = p.transition(a, z_next, e_next)
                 a_next = policy(m_next, k)
@@ -355,6 +358,7 @@ function _egm_step(p::EGMProblem, policy)
     for j in 1:n_z, i in 1:n_a
         expectation = 0.0
         for k in 1:n_z
+            iszero(P[j, k]) && continue
             expectation += P[j, k] * q[i, k]
         end
         m_out[i, j] = p.foc_inv(p.beta * expectation, z_vals[j], p.a_grid[i])
