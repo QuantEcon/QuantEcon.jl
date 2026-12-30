@@ -228,6 +228,25 @@
         @test res2_egm.m == res_egm.m
     end
 
+    @testset "endogenous grid check" begin
+        @test QuantEcon._egm_check_grid([0.0 0.0; 1.0 2.0]) === nothing
+        @test_throws ArgumentError QuantEcon._egm_check_grid([0.0 1.0; 1.0 0.0])
+        # `issorted` does not detect a NaN at the end of a column
+        m_nan_egm = [0.0 0.0; 1.0 NaN]
+        @test all(issorted, eachcol(m_nan_egm))
+        err_nan_egm = ArgumentError("endogenous grid contains NaN")
+        @test_throws err_nan_egm QuantEcon._egm_check_grid(m_nan_egm)
+        # with no income, a gross return of zero with positive probability
+        # gives 0 * Inf in the expectation at every grid point
+        up_egm, upi_egm = u_pair_egm(1.5)
+        p_nan_egm = EGMProblem(; u_prime=up_egm, u_prime_inv=upi_egm,
+                               transition=(a, z, e) -> e * a,
+                               transition_a=(a, z, e) -> e, beta=0.96,
+                               a_grid=range(0.0, 16.0, length=200),
+                               shocks=[0.0, 1.0])
+        @test_throws err_nan_egm solve(p_nan_egm)
+    end
+
     @testset "first iteration" begin
         # the action tomorrow is a_grid[1] in every state
         mc_i_egm = MarkovChain([0.6 0.4; 0.05 0.95], log.([0.5, 1.0]))

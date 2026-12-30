@@ -425,11 +425,11 @@ function solve(p::EGMProblem; tol::Real=1e-5, max_iter::Integer=1000)
 
     # First iteration: the action tomorrow is a_grid[1] in every state
     m = _egm_step(p, (m_next, k) -> p.a_grid[1])
-    _egm_check_monotone(m)
+    _egm_check_grid(m)
 
     for it in 2:max_iter
         m_new = egm_step(p, m)
-        _egm_check_monotone(m_new)
+        _egm_check_grid(m_new)
         err = maximum(abs.(m_new .- m))
         m = m_new
         err <= tol && return EGMResult(m, copy(p.a_grid), it, true)
@@ -438,8 +438,12 @@ function solve(p::EGMProblem; tol::Real=1e-5, max_iter::Integer=1000)
     return EGMResult(m, copy(p.a_grid), max_iter, false)
 end
 
-# Each column of the endogenous grid must be increasing.
-function _egm_check_monotone(m::AbstractMatrix)
+# Each column of the endogenous grid must be increasing and must not contain
+# NaN, which `issorted` does not detect at the end of a column.
+function _egm_check_grid(m::AbstractMatrix)
+    if any(isnan, m)
+        throw(ArgumentError("endogenous grid contains NaN"))
+    end
     if !all(issorted, eachcol(m))
         throw(ArgumentError("endogenous grid is not monotone; " *
                             "the problem is outside the scope of EGM"))
