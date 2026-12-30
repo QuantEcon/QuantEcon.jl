@@ -205,30 +205,30 @@ function _egm_check_consumption(transition, a_min, mc::MarkovChain, shocks)
 end
 
 """
-    EGMResult
+    EGMResult{TP}
 
 Result of `solve` for an `EGMProblem`. Calling `res(m, j)` returns the action
 at the endogenous state `m` and the `j`-th exogenous state, by linear
-interpolation of `a_grid` on the endogenous grid `res.m[:, j]`. Below the grid
-the action is `a_grid[1]`, the lower bound of the action, where the constraint
-binds; above the grid it is extrapolated linearly.
+interpolation of `a_grid = res.problem.a_grid` on the endogenous grid
+`res.m[:, j]`. Below the grid the action is `a_grid[1]`, the lower bound of the
+action, where the constraint binds; above the grid it is extrapolated linearly.
 
 # Fields
 
-- `m::Matrix{Float64}`: Endogenous grid of the state. `m[i, j]` is the state at which the action is `a_grid[i]` in the `j`-th exogenous state.
-- `a_grid::Vector{Float64}`: Grid for the action, a copy of that of the problem.
+- `problem::TP`: The `EGMProblem` that was solved.
+- `m::Matrix{Float64}`: Endogenous grid of the state. `m[i, j]` is the state at which the action is `problem.a_grid[i]` in the `j`-th exogenous state.
 - `num_iter::Int`: Number of iterations.
 - `converged::Bool`: Whether the iteration converged.
 """
-struct EGMResult
+struct EGMResult{TP<:EGMProblem}
+    problem::TP
     m::Matrix{Float64}
-    a_grid::Vector{Float64}
     num_iter::Int
     converged::Bool
 end
 
 (res::EGMResult)(m::Real, j::Integer) =
-    _egm_interp(view(res.m, :, j), res.a_grid, m)
+    _egm_interp(view(res.m, :, j), res.problem.a_grid, m)
 
 # Linear interpolation. Returns `ys[1]` below the grid and extrapolates
 # linearly from the last two points above it.
@@ -432,10 +432,10 @@ function solve(p::EGMProblem; tol::Real=1e-5, max_iter::Integer=1000)
         _egm_check_grid(m_new)
         err = maximum(abs.(m_new .- m))
         m = m_new
-        err <= tol && return EGMResult(m, copy(p.a_grid), it, true)
+        err <= tol && return EGMResult(p, m, it, true)
     end
     @warn("max_iter attained in solve for EGMProblem")
-    return EGMResult(m, copy(p.a_grid), max_iter, false)
+    return EGMResult(p, m, max_iter, false)
 end
 
 # Each column of the endogenous grid must be increasing and must not contain

@@ -176,7 +176,6 @@
             res_f_egm = solve(ifp_egm(; gamma=gamma_egm, mc=mc_u_egm))
             @test res_u_egm.num_iter == res_f_egm.num_iter
             @test res_u_egm.m ≈ res_f_egm.m atol=1e-10
-            @test res_u_egm.a_grid == res_f_egm.a_grid
         end
         # negative consumption next period at the lower bound: income 0.5
         # cannot repay the interest on a debt of 60 at r = 0.01. The utility
@@ -200,8 +199,7 @@
         res_egm = solve(p_egm)
         @test res_egm isa QuantEcon.EGMResult
         @test size(res_egm.m) == (200, 2)
-        @test res_egm.a_grid == p_egm.a_grid
-        @test res_egm.a_grid !== p_egm.a_grid    # a copy
+        @test res_egm.problem === p_egm
         # the constraint binds below the endogenous grid
         @test res_egm(res_egm.m[1, 2] / 2, 2) == p_egm.a_grid[1]
         @test res_egm(res_egm.m[10, 1], 1) ≈ p_egm.a_grid[10]
@@ -304,7 +302,7 @@
             shocks=shocks_egm)
         res_egm = solve(p_egm)
         @test res_egm.converged
-        c_egm = res_egm.m[:, 1] .- res_egm.a_grid
+        c_egm = res_egm.m[:, 1] .- p_egm.a_grid
         # analytical solution c(m) = (1 - alpha beta) m
         @test maximum(abs.(c_egm .- (1 - alpha_egm * beta_egm) .* res_egm.m[:, 1])) < 1e-4
     end
@@ -396,7 +394,6 @@
                             a_grid=QuantEcon.power_grid(200, -b_egm, 16.0))
             res_egm = solve(p_egm)
             @test res_egm.converged
-            @test res_egm.a_grid[1] == -b_egm
             # spend down to the limit where the constraint binds
             m_low_egm = (-b_egm + res_egm.m[1, 1]) / 2
             @test res_egm(m_low_egm, 1) == -b_egm
